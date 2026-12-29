@@ -58,6 +58,8 @@ a.ytq{display:block;text-align:center;text-decoration:none;color:inherit;margin:
 :focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .costs{grid-template-columns:repeat(3,1fr);margin:6px 0 4px}
+
+.player{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;margin:10px 0;background:var(--night);color:#fff;font:700 18px Nunito,sans-serif;cursor:pointer}.player small{font-weight:400;font-size:13px;opacity:.85;margin-top:4px}
 </style></head><body><header><div class="top"><button class="brand" data-go="home">Story Shelf</button><button class="pick" id="pick"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Surprise us</button></div>
 <div class="find"><label class="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Story, author or reader" aria-label="Search stories"></label><button id="fbtn" aria-expanded="false" aria-controls="panel">Filters</button></div>
 <div class="row" id="active"></div></header>
@@ -156,18 +158,25 @@ function panel(open){
  p.innerHTML=`<div class="phd"><h2>Filters</h2><button class="x" data-done aria-label="Close filters">✕</button></div>`+GROUPS.map(([g,t,o])=>`<h3>${t}</h3><div class="wrap">${o.map(([k,l])=>`<button data-g="${g}" data-k="${k}" aria-pressed="${f[g]===k}">${l}</button>`).join('')}</div>`).join('')+`<div class="pfoot"><button data-clear>Clear</button><button class="show" data-done>Show ${n} ${n===1?'story':'stories'}</button></div>`;
 }
 let openId=null,lastFocus=null;
+const WHO={donaldson:'Julia Donaldson',butterworth:'Nick Butterworth',dahl:'Roald Dahl',kerr:'Judith Kerr',jeffers:'Oliver Jeffers',rosen:'Michael Rosen',starwars:'Star Wars',oi:'Kes Gray',blyton:'Enid Blyton',paddington:'Paddington',pooh:'Winnie-the-Pooh'};
+const ytfind=i=>yt([i.t,WHO[i.s]&&!i.t.includes(WHO[i.s])?WHO[i.s]:'',i.lang==='es'?'cuento para niños':i.lang==='fr'?'histoire pour enfants':'read aloud'].filter(Boolean).join(' '));
+const vid=u=>(u.match(/youtube\.com\/watch\?v=([\w-]{11})/)||[])[1];
+const EMBED=location.protocol==='https:'&&location.hostname.endsWith('.github.io');
 function sheet(id){
  const el=$('#sheet');openId=id;el.hidden=$('#veil').hidden=!id;document.body.style.overflow=id?'hidden':'';
- if(!id){lastFocus&&lastFocus.isConnected&&lastFocus.focus();return}
+ if(!id){el.innerHTML="";lastFocus&&lastFocus.isConnected&&lastFocus.focus();return}
  const i=IT[id],more=DATA.it.filter(x=>x.s===i.s&&x.id!==id&&x.lo<=i.hi&&x.hi>=i.lo);
  const link=(u,a,b,alt,p)=>`<a class="play${alt?' alt':''}" href="${u}" target="_blank" rel="noopener">${a} <em class="tag ${p==='Premium'?'prem':'free'}">${p}</em><small>${esc(b)}</small></a>`;
  const L=[];
  if(i.au)L.push({own:i.au.own,u:i.au.u,a:'♫ Listen on Spotify',p:'Premium',b:(i.au.own?'★ Author reads: ':'Read by ')+i.au.n+' · '+i.au.m});
  i.v.forEach(v=>L.push({own:v.own,u:v.u,a:v.sp?'♫ Listen on Spotify':'▶ Watch on YouTube',p:v.sp?'Free podcast':'Free · may show ads',b:(v.own?'★ Author reads: ':v.n==='Animated film'?'':v.n?'Read by ':'')+(v.n||'Reader not confirmed')+' · '+v.ch+(v.m?' · '+v.m:'')}));
- L.sort((a,b)=>b.own-a.own);
+ L.sort((a,b)=>(a.p==='Premium')-(b.p==='Premium')||b.own-a.own);
+ const first=L.find(l=>vid(l.u));
+ const player=EMBED&&first?`<button class="player" data-play="${vid(first.u)}">▶ Play here<small>YouTube · may show ads</small></button>`:'';
+ const find=i.v.length?'':`<a class="play" href="${ytfind(i)}" target="_blank" rel="noopener">▶ Find on YouTube <em class="tag free">Free</em><small>Opens a search. Results aren’t checked, so pick one first.</small></a>`;
  el.innerHTML=`<div class="sheethd">${cover(i)}<div><h2>${esc(i.t)}</h2><div class="mut">${esc(SH[i.s].n)} · ${mins(i.min)} · ages ${i.lo}–${i.hi}${i.gf.length?'<br>Good for: '+i.gf.map(g=>GF[g]).join(' · '):''}</div><button class="save" data-save aria-pressed="${saved.includes(id)}">♥ ${saved.includes(id)?'Saved':'Save'}</button> <button class="save" data-copy>Copy link</button></div><button class="x" data-close aria-label="Close">✕</button></div>`
- +L.map((l,n)=>link(l.u,l.a,l.b,n>0,l.p)).join('')+(i.au?`<div class="alt-free"><h3>Free instead</h3>${i.v.length?'<p>Watch the free video above.</p>':''}<p><a class="chip" href="https://support.librariesireland.ie/hc/en-ie/articles/4544358573329-How-do-I-register-to-get-eBooks-and-eAudiobooks" target="_blank" rel="noopener">Library: BorrowBox</a></p><p class="mut">BorrowBox is free with an Irish library card; search for the title there; stock varies. </p></div>`:'')+(i.au?'<p class="mut">Spotify: uses the monthly audiobook hours in Premium Individual, or the Family/Duo manager’s. Student plans and other members don’t get them. Look for “Included in Premium” on the title.</p>':'')+`<h3>Talk about it</h3><ul>${i.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`
- +`<h3>Other readings</h3><p><a class="chip" href="${yt(i.t+' story read aloud')}" target="_blank" rel="noopener">Search YouTube for this story</a></p><p class="mut">Search results aren’t checked and can include unofficial uploads, so pick one before handing over the screen.</p>`
+ +player+find+L.map((l,n)=>link(l.u,l.a,l.b,n>0||!!find,l.p)).join('')+(i.au?`<div class="alt-free"><h3>Also free</h3><p><a class="chip" href="https://support.librariesireland.ie/hc/en-ie/articles/4544358573329-How-do-I-register-to-get-eBooks-and-eAudiobooks" target="_blank" rel="noopener">Library: BorrowBox</a></p><p class="mut">BorrowBox is free with an Irish library card; search for the title there; stock varies. </p></div>`:'')+(i.au?'<p class="mut">Spotify: uses the monthly audiobook hours in Premium Individual, or the Family/Duo manager’s. Student plans and other members don’t get them. Look for “Included in Premium” on the title.</p>':'')+`<h3>Talk about it</h3><ul>${i.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`
+ +(i.v.length?`<h3>Other readings</h3><p><a class="chip" href="${ytfind(i)}" target="_blank" rel="noopener">Search YouTube for this story</a></p><p class="mut">Search results aren’t checked and can include unofficial uploads, so pick one before handing over the screen.</p>`:'')
 +(seq.some(x=>x.id===id)&&seq.length>1?`<div class="steps"><button class="save" data-step="-1" ${seq[0].id===id?'disabled':''}>‹ Previous</button><button class="save" data-step="1" ${seq[seq.length-1].id===id?'disabled':''}>Next story ›</button></div>`:'')
 +(more.length?`<h3>More like this</h3><div class="strip">${more.slice(0,12).map(book).join('')}</div>`:'');
  el.scrollTop=0;el.querySelector('.x').focus();
@@ -181,7 +190,8 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#panel').hidden
 document.addEventListener('click',e=>{
  if(e.target.id==='veil')return $('#panel').hidden?closeStory():panel(false);
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,re=()=>{limit=60;render();if(!$('#panel').hidden)panel(true)};
- if('another'in d){skip++;render()}
+ if(d.play){const x=document.createElement('iframe');x.className='player';x.src='https://www.youtube-nocookie.com/embed/'+d.play+'?autoplay=1&rel=0&playsinline=1';x.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';x.allowFullscreen=true;x.referrerPolicy='strict-origin-when-cross-origin';x.title='YouTube video';b.replaceWith(x)}
+ else if('another'in d){skip++;render()}
  else if('cost'in d){f.cost=d.cost||null;limit=60;const y=scrollY;render();scrollTo(0,y)}
  else if(d.band){band=d.band;try{localStorage.setItem('band',band)}catch(e){}const y=scrollY;render();scrollTo(0,y)}
  else if(d.id){recent=[d.id,...recent.filter(x=>x!==d.id)].slice(0,8);try{localStorage.setItem('recent',JSON.stringify(recent))}catch(e){}openStory(d.id)}
