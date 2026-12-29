@@ -57,6 +57,7 @@ a.ytq{display:block;text-align:center;text-decoration:none;color:inherit;margin:
 .pfoot{position:sticky;bottom:0;background:var(--bg);display:flex;gap:10px;padding:16px 0 calc(18px + env(safe-area-inset-bottom))}.pfoot button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 18px;font-weight:700}.pfoot .show{flex:1;background:var(--acc);border-color:var(--acc);color:#fff}
 :focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.costs{grid-template-columns:repeat(3,1fr);margin:6px 0 4px}
 </style></head><body><header><div class="top"><button class="brand" data-go="home">Story Shelf</button><button class="pick" id="pick"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Surprise us</button></div>
 <div class="find"><label class="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Story, author or reader" aria-label="Search stories"></label><button id="fbtn" aria-expanded="false" aria-controls="panel">Filters</button></div>
 <div class="row" id="active"></div></header>
@@ -122,29 +123,30 @@ const sorter=()=>`<div class="row sorts" role="group" aria-label="Sort">${SORTS.
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const ytq=()=>f.q?`<a class="save ytq" href="${yt(f.q+' read aloud story')}" target="_blank" rel="noopener">Search YouTube for “${esc(f.q)}”</a>`:'';
 let seq=[];
-const list=(title,a,back)=>`<div class="ph">${back?'<button class="back" data-back>‹ Back</button>':''}<h1>${esc(title)}</h1><p class="mut">${a.length} ${a.length===1?'story':'stories'}</p></div>${sorter()}${grid(seq=sorted(a))}${ytq()}`;
+const list=(title,a,back)=>costs()+`<div class="ph">${back?'<button class="back" data-back>‹ Back</button>':''}<h1>${esc(title)}</h1><p class="mut">${a.length} ${a.length===1?'story':'stories'}</p></div>${sorter()}${grid(seq=sorted(a))}${ytq()}`;
 const ICO={bed:'<path d="M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z"/>',breakfast:'<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',school:'<path d="M6 9a6 6 0 0 1 12 0v11H6zM9 6V4h6v2M9 13h6"/>',car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3"/>',free:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500l6 3.500-6 3.500z"/>',author:'<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>'};
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24">${ICO[k]}</svg>`;
 const COLL={bed:['bed','Bedtime','Calmer, 20 min or less',{good:'bed'}],breakfast:['breakfast','Breakfast','Short and lively',{good:'breakfast'}],school:['school','School run','Audio, up to an hour',{good:'school'}],car:['car','Car journeys','Audio, 45 min and up',{good:'car'}],free:['free','Free to watch','No subscription',{cost:'free'}],author:['author','The author reads','In their own voice',{who:'own'}]};
 const GF={bed:'Bedtime',breakfast:'Breakfast',school:'School run',car:'Car',rainy:'Rainy day'};
 const FOOT=`<div class="foot"><h3>Good to know</h3><p>Videos are free on YouTube and may show ads; turn autoplay off. Audio is on Spotify and uses Premium audiobook hours or a separate purchase (<a href="https://support.spotify.com/ie/article/audiobooks-subscriber-catalog/" target="_blank" rel="noopener">how Spotify counts them</a>). Irish library members can also borrow free audiobooks through <a href="https://support.librariesireland.ie/hc/en-ie/articles/4544358573329-How-do-I-register-to-get-eBooks-and-eAudiobooks" target="_blank" rel="noopener">BorrowBox</a>.</p><p>Ages, “good for” labels, topics and questions are suggestions based on length and theme, not ratings. <b>Last checked 28 December 2026</b>, from Ireland: videos were listed on YouTube and audiobooks showed as playable on Spotify. Nothing was played through, and availability can change. Reading together and asking questions <a href="https://scholarlypublications.universiteitleiden.nl/access/item:2899524/view" target="_blank" rel="noopener">helps spoken vocabulary</a>. An independent family list, not connected to any publisher, broadcaster or app.</p><p><a href="https://github.com/GavinTWhyte/story-shelf/issues" target="_blank" rel="noopener">Report a broken link or suggest a story</a> (needs a GitHub account).</p></div>`;
-function ages(){const a=byAge(DATA.it.filter(opt('age',band)[2]),band);return `<h2 class="q">Picked for ages ${opt('age',band)[1]}</h2><div class="ages" role="group" aria-label="Age">${GROUPS[0][2].map(([k,l])=>`<button data-band="${k}" aria-pressed="${k===band}">${l}</button>`).join('')}</div><div class="strip">${a.slice(0,10).map(book).join('')}</div><button class="all" data-agego="${band}">See all ${a.length} for ages ${opt('age',band)[1]} ›</button>`}
+function ages(){const a=byAge(DATA.it.filter(i=>opt('age',band)[2](i)&&match(i)),band);return `<h2 class="q">Picked for ages ${opt('age',band)[1]}</h2><div class="ages" role="group" aria-label="Age">${GROUPS[0][2].map(([k,l])=>`<button data-band="${k}" aria-pressed="${k===band}">${l}</button>`).join('')}</div><div class="strip">${a.slice(0,10).map(book).join('')}</div><button class="all" data-agego="${band}">See all ${a.length} for ages ${opt('age',band)[1]} ›</button>`}
 const SKY='<svg class="sky" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="#fff"><circle cx="372" cy="30" r="15" opacity=".9"/><circle cx="365" cy="25" r="14" fill="#3b3a86"/><g opacity=".65"><circle cx="30" cy="22" r="1.6"/><circle cx="110" cy="8" r="1.2"/><circle cx="290" cy="10" r="1.6"/><circle cx="318" cy="70" r="1.2"/><circle cx="388" cy="120" r="1.6"/><circle cx="205" cy="182" r="1.2"/><circle cx="12" cy="180" r="1.5"/><circle cx="345" cy="170" r="1"/></g></svg>';
 let skip=0,recent=[];try{recent=JSON.parse(localStorage.getItem('recent')||'[]').filter(x=>IT[x])}catch(e){}
-function tonight(){const a=DATA.it.filter(i=>i.v.length&&i.gf.includes('bed'));const d=new Date(),n=(Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)+skip)%a.length,i=a[n];
+function tonight(){if(f.cost==='prem')return '';const a=DATA.it.filter(i=>i.v.length&&i.gf.includes('bed'));const d=new Date(),n=(Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)+skip)%a.length,i=a[n];
  return `<section class="hero">${SKY}<button class="hc" data-id="${i.id}" aria-label="${esc(i.t)} details">${cover(i)}</button><div><small>Tonight’s bedtime story</small><h2>${esc(i.t)}</h2><p>${mins(i.min)} · ages ${i.lo}–${i.hi} · free</p><a class="play" href="${i.v[0].u}" target="_blank" rel="noopener">▶ Watch now</a><button class="other" data-another>Another one</button></div></section>`}
+const costs=()=>`<div class="ages costs" role="group" aria-label="Free or Premium">${[['','All'],['free','Free'],['prem','Premium']].map(([k,l])=>`<button data-cost="${k}" aria-pressed="${(f.cost||'')===k}">${l}</button>`).join('')}</div>`;
 function active(){
  const n=nF();$('#fbtn').textContent=n?`Filters (${n})`:'Filters';
- $('#active').innerHTML=GROUPS.filter(([g])=>f[g]).map(([g])=>`<button data-drop="${g}" aria-label="Remove ${opt(g,f[g])[1]}">${opt(g,f[g])[1]} ✕</button>`).join('')+(n>1?'<button data-clear>Clear all</button>':'');
+ $('#active').innerHTML=GROUPS.filter(([g])=>f[g]&&g!=='cost').map(([g])=>`<button data-drop="${g}" aria-label="Remove ${opt(g,f[g])[1]}">${opt(g,f[g])[1]} ✕</button>`).join('')+(n>1?'<button data-clear>Clear all</button>':'');
 }
 function render(){
  const m=$('#main');let h='';
- if(f.q||view.p==='all'||(view.p==='home'&&nF()))h=list(f.q?'Search results':view.title||(nF()?'Matching stories':'All stories'),DATA.it.filter(match),!!view.title);
+ if(f.q||view.p==='all'||(view.p==='home'&&GROUPS.some(([g])=>g!=='cost'&&f[g])))h=list(f.q?'Search results':view.title||(nF()?'Matching stories':'All stories'),DATA.it.filter(match),!!view.title);
  else if(view.p==='shelf')h=list(SH[view.k].n,DATA.it.filter(i=>i.s===view.k&&match(i)),true);
  else if(view.p==='authors'){const t=DATA.sh.map(s=>{const n=DATA.it.filter(i=>i.s===s.k&&match(i)).length;return n?`<button style="${pal(s.k)}" data-shelf="${s.k}">${motif(DATA.it.find(i=>i.s===s.k))}<div>${esc(s.n)}<span>${n} ${n===1?'story':'stories'}</span></div></button>`:''}).join('');h='<div class="ph"><h1>Series and authors</h1></div><div class="tiles">'+t+'</div>'}
  else if(view.p==='saved'){const a=saved.map(i=>IT[i]).filter(match);h=saved.length?list('Saved',a):'<div class="ph"><h1>Saved</h1></div><div class="empty"><p>Tap ♥ on a story to keep it here.</p><p class="mut">Saved on this device only.</p></div>'}
- else h=`<p class="lede">${DATA.it.length} stories and collections for children. ${DATA.it.filter(i=>i.v.length).length} are free to watch.</p>${tonight()}${recent.length?`<h2 class="q">Back to</h2><div class="strip">${recent.map(x=>book(IT[x])).join('')}</div>`:''}${ages()}<h2 class="q">What’s the moment?</h2><div class="coll">${Object.entries(COLL).map(([k,c])=>`<button data-coll="${k}"><span aria-hidden="true">${icon(c[0])}</span><b>${c[1]}</b><small>${c[2]}</small></button>`).join('')}</div>`
-  +['storyline','donaldson','irish'].map(k=>SH[k]).map(s=>{const a=DATA.it.filter(i=>i.s===s.k);return `<section class="sh"><div class="hd"><h2>${esc(s.n)}</h2><button class="all" data-shelf="${s.k}">All ${a.length} ›</button></div><div class="strip">${a.slice(0,14).map(book).join('')}</div></section>`}).join('')+`<button class="more" data-go="authors">All ${DATA.sh.length} series and authors ›</button>`;
+ else h=`${costs()}<p class="lede">${DATA.it.length} stories and collections for children. ${DATA.it.filter(i=>i.v.length).length} are free to watch.</p>${tonight()}${recent.map(x=>IT[x]).filter(match).length?`<h2 class="q">Back to</h2><div class="strip">${recent.map(x=>IT[x]).filter(match).map(book).join('')}</div>`:''}${ages()}<h2 class="q">What’s the moment?</h2><div class="coll">${Object.entries(COLL).map(([k,c])=>`<button data-coll="${k}"><span aria-hidden="true">${icon(c[0])}</span><b>${c[1]}</b><small>${c[2]}</small></button>`).join('')}</div>`
+  +['storyline','donaldson','irish'].map(k=>SH[k]).map(s=>{const a=DATA.it.filter(i=>i.s===s.k&&match(i));return !a.length?'': `<section class="sh"><div class="hd"><h2>${esc(s.n)}</h2><button class="all" data-shelf="${s.k}">All ${a.length} ›</button></div><div class="strip">${a.slice(0,14).map(book).join('')}</div></section>`}).join('')+`<button class="more" data-go="authors">All ${DATA.sh.length} series and authors ›</button>`;
  m.innerHTML=h+FOOT;active();
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===view.p?'page':'false'));
 }
@@ -180,13 +182,14 @@ document.addEventListener('click',e=>{
  if(e.target.id==='veil')return $('#panel').hidden?closeStory():panel(false);
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,re=()=>{limit=60;render();if(!$('#panel').hidden)panel(true)};
  if('another'in d){skip++;render()}
+ else if('cost'in d){f.cost=d.cost||null;limit=60;const y=scrollY;render();scrollTo(0,y)}
  else if(d.band){band=d.band;try{localStorage.setItem('band',band)}catch(e){}const y=scrollY;render();scrollTo(0,y)}
  else if(d.id){recent=[d.id,...recent.filter(x=>x!==d.id)].slice(0,8);try{localStorage.setItem('recent',JSON.stringify(recent))}catch(e){}openStory(d.id)}
  else if(d.shelf){limit=60;go({p:'shelf',k:d.shelf})}
- else if(d.go){f.q='';$('#q').value='';limit=60;if(d.go==='home'||d.go==='all'){f=blank();sort='pick'}go({p:d.go})}
- else if(d.agego){f=Object.assign(blank(),{age:d.agego});limit=60;go({p:'all',title:'Ages '+opt('age',d.agego)[1]})}
+ else if(d.go){f.q='';$('#q').value='';limit=60;if(d.go==='home'||d.go==='all'){f=Object.assign(blank(),{cost:f.cost});sort='pick'}go({p:d.go})}
+ else if(d.agego){f=Object.assign(blank(),{cost:f.cost,age:d.agego});limit=60;go({p:'all',title:'Ages '+opt('age',d.agego)[1]})}
  else if(d.step){const n=seq[seq.findIndex(i=>i.id===openId)+ +d.step];if(n){openId=n.id;history.replaceState({view,story:n.id},'');sheet(n.id);$('#sheet').scrollTop=0}}
- else if(d.coll){f=Object.assign(blank(),COLL[d.coll][3]);limit=60;go({p:'all',title:COLL[d.coll][1]})}
+ else if(d.coll){f=Object.assign(blank(),{cost:f.cost},COLL[d.coll][3]);limit=60;go({p:'all',title:COLL[d.coll][1]})}
  else if('back'in d)history.back();
  else if('close'in d)closeStory();
  else if(b.id==='fbtn')panel(true);
